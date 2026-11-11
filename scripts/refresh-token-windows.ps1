@@ -6,14 +6,14 @@
 # Setup: replace CLAUDE_CONTAINER below with the actual container name
 #        (run `docker ps` to find it).
 
-$CLAUDE_CONTAINER = "REPLACE_WITH_CLAUDE_CODE_CONTAINER_NAME"
+$CLAUDE_CONTAINER = "claude-code"
 $TOKEN_DIR  = "$env:USERPROFILE\.claudemeter"
 $TOKEN_PATH = "$TOKEN_DIR\token"
 
 New-Item -ItemType Directory -Force -Path $TOKEN_DIR | Out-Null
 
 try {
-    $json = docker exec $CLAUDE_CONTAINER cat /root/.claude/credentials.json 2>&1
+    $json = docker exec $CLAUDE_CONTAINER cat /home/claude_user/.claude/.credentials.json 2>&1
     if ($LASTEXITCODE -ne 0) { throw "docker exec failed: $json" }
 
     $token = ($json | ConvertFrom-Json).claudeAiOauth.accessToken

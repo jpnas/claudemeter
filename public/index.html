@@ -357,7 +357,7 @@
       #player-screen {
         position: absolute;
         inset: 0;
-        background: #141312 radial-gradient(#23211e 1px, transparent 1px) 0 0 / 8px 8px;
+        background: #141312 radial-gradient(#4a4640 1px, transparent 1px) 0 0 / 8px 8px;
         overflow: hidden;
         transform: translateX(100%);
         transition: transform 0.3s ease;
@@ -801,17 +801,20 @@
         cursor: pointer;
       }
 
-      .shelf .shortcut-off {
-        cursor: default;
-      }
-
-      .shelf-cover.shortcut-off {
-        filter: grayscale(1) brightness(0.6);
-      }
-
       .shelf.day .night-only,
+      .shelf.sunset .night-only,
+      .shelf.day .not-day,
+      .shelf:not(.sunset) .sunset-only,
       .shelf:not(.day) .day-only {
         display: none;
+      }
+
+      .shelf.sunset .wall {
+        filter: brightness(0.62) sepia(0.4);
+      }
+
+      .shelf.sunset .shelf-glow {
+        background: radial-gradient(circle at 1168px 562px, rgba(255, 170, 90, 0.28), rgba(255, 170, 90, 0.08) 220px, rgba(70, 30, 45, 0.2) 520px);
       }
 
       .shelf:not(.day) .wall {
@@ -1861,21 +1864,10 @@
             showPlayerMsg(data.message || `HTTP ${res.status}`);
             return;
           }
-          applyShortcuts(data.disabled_shortcuts ?? []);
           renderPlayer(data);
         } catch (e) {
           showPlayerMsg(e.message || "fetch error");
         }
-      }
-
-      // The server turns a kind of shelf shortcut off when the desktop app
-      // opens it without playing (work PC, no Spotify Connect).
-      let disabledShortcuts = [];
-      function applyShortcuts(kinds) {
-        disabledShortcuts = kinds;
-        shelf.querySelectorAll("[data-shortcut]").forEach((el) =>
-          el.classList.toggle("shortcut-off", kinds.includes(el.dataset.shortcut)),
-        );
       }
 
       async function sendCommand(command, value) {
@@ -2001,8 +1993,10 @@
         block(248, 22, 304, 230, "#6fb7e0", "day-only");
         block(248, 120, 304, 70, "#86c5e6", "day-only");
         block(248, 190, 304, 62, "#a3d4ec", "day-only");
+        [[22, 28, "#2d2a5a"], [50, 30, "#463a6c"], [80, 28, "#6a4f7c"], [108, 20, "#8f5a7c"], [128, 20, "#a45f78"], [148, 30, "#dd8558"], [178, 74, "#f2a862"]]
+          .forEach(([y, h, color]) => block(248, y, 304, h, color, "sunset-only"));
         [[4, 0, 6], [2, 1, 5], [1, 2, 4], [0, 3, 4], [0, 4, 3], [0, 5, 3], [0, 6, 3], [0, 7, 3], [0, 8, 3], [0, 9, 3], [0, 10, 4], [1, 11, 4], [2, 12, 5], [4, 13, 6]]
-          .forEach(([x, y, w]) => block(500 + x, 36 + y, w, 1, "#f2ebd3", "night-only"));
+          .forEach(([x, y, w]) => block(500 + x, 36 + y, w, 1, "#f2ebd3", "not-day"));
         [[4, 0, 8], [2, 1, 12], [1, 2, 14], [0, 4, 16], [0, 10, 16], [1, 12, 14], [2, 13, 12], [4, 14, 8]]
           .forEach(([x, y, w], i, rows) => {
             const h = (rows[i + 1]?.[1] ?? 15) - y;
@@ -2012,8 +2006,12 @@
           .forEach(([cx, cy, parts]) => parts.forEach(([dx, dy, w, h]) => block(cx + dx, cy + dy, w, h, "#f4f8fb", "day-only")));
         [[262, 34], [286, 70], [318, 40], [346, 112], [372, 54], [420, 30], [436, 120], [464, 70], [530, 104], [540, 160], [270, 150], [384, 150]]
           .forEach(([x, y], i) => {
-            block(x, y, 2, 2, "#eee7d7", "twinkle night-only").style.animationDelay = `${(i % 5) * 0.6}s`;
+            block(x, y, 2, 2, "#eee7d7", `twinkle ${i % 3 ? "night-only" : "not-day"}`).style.animationDelay = `${(i % 5) * 0.6}s`;
           });
+        [[248, 60, 24, 3], [270, 63, 22, 3], [290, 66, 3, 10], [290, 74, 26, 3], [314, 77, 20, 3], [300, 56, 3, 8], [300, 54, 12, 3]]
+          .forEach(([x, y, w, h]) => block(x, y, w, h, "#241a1a", "sunset-only"));
+        [[258, 54, "#f09a2a"], [274, 57, "#d2492a"], [284, 61, "#f09a2a"], [308, 48, "#d2492a"], [314, 52, "#f09a2a"], [298, 79, "#f6b83c"], [322, 71, "#d2492a"], [334, 81, "#f6b83c"], [306, 84, "#f09a2a"]]
+          .forEach(([x, y, color]) => block(x, y, 4, 4, color, "sunset-only"));
         let bx = 248;
         let bi = 0;
         while (bx < 552) {
@@ -2021,18 +2019,21 @@
           const h = 50 + ((bi * 37) % 7) * 12;
           block(bx, 252 - h, w, h, "#05070f", "night-only");
           block(bx, 252 - h, w, h, bi % 2 ? "#6f7d8c" : "#7d8a97", "day-only");
+          block(bx, 252 - h, w, h, "#2a2858", "sunset-only");
           for (let wy = 252 - h + 6; wy < 246; wy += 8) {
             for (let wx = bx + 3; wx < bx + w - 3; wx += 6) {
               if ((wx * 7 + wy * 13 + bi * 5) % 9 < 2) block(wx, wy, 3, 3, "#ffd27a", "night-only");
+              if ((wx * 7 + wy * 13 + bi * 5) % 9 < 1) block(wx, wy, 3, 3, "#ffc46b", "sunset-only");
               block(wx, wy, 3, 3, "#55616e", "day-only");
             }
           }
           bx += w;
           bi++;
         }
-        block(397, 22, 6, 230, "#3a2716");
-        block(248, 91, 304, 6, "#3a2716");
-        block(248, 166, 304, 6, "#3a2716");
+        block(397, 22, 6, 83, "#3a2716");
+        block(248, 105, 304, 6, "#3a2716");
+        block(248, 125, 304, 6, "#3a2716");
+        [321, 397, 473].forEach((x) => block(x, 111, 6, 14, "#3a2716"));
         block(240, 14, 320, 3, "#5c3f26");
         block(240, 14, 3, 238, "#5c3f26");
       }
@@ -2275,26 +2276,30 @@
         block(x, 178, 48, 4, "#c9a57e", "lamp-shade");
         const lampHit = document.createElement("button");
         lampHit.className = "shelf-hit";
-        lampHit.setAttribute("aria-label", "Toggle day and night");
+        lampHit.setAttribute("aria-label", "Change time of day");
         lampHit.style.cssText = `left:${x}px;top:134px;width:48px;height:48px`;
         lampHit.addEventListener("click", () => {
-          shelfDayOverride = !shelf.classList.contains("day");
+          shelfModeOverride = SHELF_MODES[(SHELF_MODES.indexOf(shelfMode) + 1) % SHELF_MODES.length];
           renderDayNight();
         });
         shelf.appendChild(lampHit);
       }
 
-      let shelfDayOverride = null;
-      let shelfAutoDay = null;
+      const SHELF_MODES = ["day", "sunset", "night"];
+      let shelfModeOverride = null;
+      let shelfAutoMode = null;
+      let shelfMode = null;
 
       function renderDayNight() {
         const hour = new Date().getHours();
-        const autoDay = hour >= 6 && hour < 18;
-        if (autoDay !== shelfAutoDay) {
-          shelfAutoDay = autoDay;
-          shelfDayOverride = null;
+        const autoMode = hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 19 ? "sunset" : "night";
+        if (autoMode !== shelfAutoMode) {
+          shelfAutoMode = autoMode;
+          shelfModeOverride = null;
         }
-        shelf.classList.toggle("day", shelfDayOverride ?? autoDay);
+        shelfMode = shelfModeOverride ?? autoMode;
+        shelf.classList.toggle("day", shelfMode === "day");
+        shelf.classList.toggle("sunset", shelfMode === "sunset");
       }
 
       const speaker = document.createElement("canvas");
@@ -2381,7 +2386,6 @@
 
           const button = document.createElement("button");
           button.className = "shelf-cover";
-          button.dataset.shortcut = "album";
           button.style.cssText = `left:${x}px;top:${y}px;visibility:hidden`;
           const art = document.createElement("canvas");
           art.width = SHELF_COVER_SIZE;
@@ -2452,7 +2456,7 @@
 
       async function pickRecord(i) {
         const slot = shelfSlots[i];
-        if (shelfBusy || !slot.rec || disabledShortcuts.includes("album")) return;
+        if (shelfBusy || !slot.rec) return;
         shelfBusy = true;
         shelfBrowse = false;
         shelfHoldUntil = Date.now() + 8000;
@@ -2695,8 +2699,8 @@
         closeShelf();
       });
 
-      async function playFromShelf(url, kind) {
-        if (shelfBusy || disabledShortcuts.includes(kind)) return;
+      async function playFromShelf(url) {
+        if (shelfBusy) return;
         shelfBusy = true;
         shelfHoldUntil = Date.now() + 8000;
         const res = await fetch(url, { method: "POST" }).catch((e) => ({ ok: false, json: async () => ({ message: e.message }) }));
