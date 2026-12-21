@@ -1908,6 +1908,14 @@
           sendCommand("next");
         });
 
+      playerScreen.addEventListener("dblclick", (ev) => {
+        if (!player || playerScreen.classList.contains("shelf-on")) return;
+        if (ev.target.closest("button, .seek")) return;
+        const r = playerScreen.getBoundingClientRect();
+        const left = ev.clientX < r.left + r.width / 2;
+        document.getElementById(left ? "prev-btn" : "next-btn").click();
+      });
+
       document.getElementById("shuffle-btn").addEventListener("click", () => {
         if (!player) return;
         sendCommand("shuffle", !(player.shuffle || player.smart_shuffle));
