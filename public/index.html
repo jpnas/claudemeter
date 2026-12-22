@@ -353,6 +353,16 @@
         background: #3a3935;
       }
 
+      /* O 5 da Pixelify Sans parece um S: os algarismos vêm da Jersey 10 */
+      @font-face {
+        font-family: "Pixel Digits";
+        src: url("https://fonts.gstatic.com/s/jersey10/v4/GftH7vZKsggXMf9n_J5n_5jh.woff2") format("woff2");
+        font-weight: 400 700;
+        font-display: swap;
+        size-adjust: 127%;
+        unicode-range: U+30-39;
+      }
+
       /* ── Player ── */
       #player-screen {
         position: absolute;
@@ -465,7 +475,7 @@
       }
 
       .track {
-        font-family: "Pixelify Sans", monospace;
+        font-family: "Pixel Digits", "Pixelify Sans", monospace;
         font-weight: 700;
         font-size: 60px;
         line-height: 1.05;
@@ -478,7 +488,7 @@
       }
 
       .artist {
-        font-family: "Pixelify Sans", monospace;
+        font-family: "Pixel Digits", "Pixelify Sans", monospace;
         font-weight: 600;
         font-size: 30px;
         color: #ff7a2f;
